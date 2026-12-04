@@ -690,16 +690,15 @@ async def get_recent_reports(
     order_by = "ORDER BY r.report_date DESC, r.save_at DESC NULLS LAST, r.report_id DESC" if is_postgres else \
                "ORDER BY r.report_date DESC, CASE WHEN r.save_at IS NULL THEN 1 ELSE 0 END, r.save_at DESC, r.report_id DESC"
 
-    clauses = ["r.telegram_sent = TRUE"]
-    params = []
-    if company is not None:
-        clauses.append("r.firm_id = %s"); params.append(company)
-    if board is not None:
-        clauses.append("r.board_id = %s"); params.append(board)
-    if writer:
-        clauses.append("r.writer ILIKE %s"); params.append(f"%{writer}%")
-    if title:
-        clauses.append("r.article_title ILIKE %s"); params.append(f"%{title}%")
+    filter_clauses, params = build_search_clauses(
+        writer=writer,
+        title=title,
+        mkt_tp=None,
+        company=company,
+        board=board,
+        is_postgres=is_postgres,
+    )
+    clauses = ["r.telegram_sent = TRUE", *filter_clauses]
 
     where = "WHERE " + " AND ".join(clauses)
     sql_base = f"{_base_select_sql(db)} {where} {order_by}"
