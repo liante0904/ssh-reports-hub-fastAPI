@@ -301,7 +301,7 @@ app.add_middleware(
 
 @app.post("/auth/telegram")
 @app.post("/api/auth/telegram")
-async def auth_telegram(
+def auth_telegram(
     request: Request, 
     user_data: TelegramUser, 
     db: Session = Depends(get_keywords_db),
@@ -355,12 +355,12 @@ async def auth_telegram(
 
 
 @app.get("/keywords", response_model=list[KeywordResponse])
-async def get_my_keywords(current_user: User = Depends(get_user_from_token), db: Session = Depends(get_keywords_db)):
+def get_my_keywords(current_user: User = Depends(get_user_from_token), db: Session = Depends(get_keywords_db)):
     return db.query(ReportKeyword).filter(ReportKeyword.user_id == current_user.id, ReportKeyword.is_active == True).all()
 
 
 @app.post("/keywords/sync", response_model=list[KeywordResponse])
-async def sync_keywords(
+def sync_keywords(
     request: KeywordSyncRequest,
     current_user: User = Depends(get_user_from_token),
     db: Session = Depends(get_keywords_db),
@@ -380,7 +380,7 @@ async def sync_keywords(
 
 
 @app.post("/keywords", response_model=KeywordResponse)
-async def add_keyword(
+def add_keyword(
     keyword_in: KeywordCreate,
     current_user: User = Depends(get_user_from_token),
     db: Session = Depends(get_keywords_db),
@@ -400,7 +400,7 @@ async def add_keyword(
 
 
 @app.put("/keywords/{keyword_id}", response_model=KeywordResponse)
-async def update_keyword(
+def update_keyword(
     keyword_id: int,
     keyword_in: KeywordCreate,
     current_user: User = Depends(get_user_from_token),
@@ -429,7 +429,7 @@ app.include_router(fnguide_reports.api_router)
 
 
 @app.get("/health")
-async def health_check():
+def health_check():
     return {"status": "ok"}
 
 # FCF Screening routes

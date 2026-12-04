@@ -26,7 +26,7 @@ def _format_datetime_value(value):
 
 @router.get("")
 @router.get("/")
-async def get_favorites(
+def get_favorites(
     current_user: User = Depends(get_user_from_token),
     reports_db: Session = Depends(get_reports_db),
 ):
@@ -85,7 +85,7 @@ async def get_favorites(
 
 
 @router.post("/{report_id}")
-async def add_favorite(
+def add_favorite(
     report_id: int,
     current_user: User = Depends(get_user_from_token),
     db: Session = Depends(get_keywords_db),
@@ -109,7 +109,7 @@ async def add_favorite(
 
 
 @router.delete("/{report_id}")
-async def remove_favorite(
+def remove_favorite(
     report_id: int,
     current_user: User = Depends(get_user_from_token),
     db: Session = Depends(get_keywords_db),
