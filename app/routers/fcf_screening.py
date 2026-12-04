@@ -120,7 +120,7 @@ def _build_fcf_query(
 @router.get("/")
 @api_router.get("")
 @api_router.get("/")
-async def list_fcf_screening(
+def list_fcf_screening(
     stock_code: Optional[str] = Query(None, description="종목코드 필터"),
     sector: Optional[str] = Query(None, description="섹터 필터"),
     market: Optional[str] = Query(None, description="시장 필터 (KOSPI/KOSDAQ)"),
@@ -187,7 +187,7 @@ async def list_fcf_screening(
 @router.get("/{stock_code}/")
 @api_router.get("/{stock_code}")
 @api_router.get("/{stock_code}/")
-async def get_fcf_detail(
+def get_fcf_detail(
     stock_code: str,
     db: Session = Depends(get_keywords_db),
 ):
@@ -234,7 +234,7 @@ async def get_fcf_detail(
 @router.get("/sectors/list/")
 @api_router.get("/sectors/list")
 @api_router.get("/sectors/list/")
-async def list_sectors(
+def list_sectors(
     db: Session = Depends(get_keywords_db),
 ):
     """FCF 스크리닝이 가능한 섹터 목록을 반환합니다 (금융업 제외)."""
