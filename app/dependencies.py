@@ -10,10 +10,10 @@ from .settings import get_settings, Settings
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/telegram")
 
-async def get_settings_dep() -> Settings:
+def get_settings_dep() -> Settings:
     return get_settings()
 
-async def get_user_from_token(
+def get_user_from_token(
     token: str = Depends(oauth2_scheme), 
     db: Session = Depends(get_keywords_db),
     settings: Settings = Depends(get_settings_dep)
