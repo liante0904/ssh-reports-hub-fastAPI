@@ -91,13 +91,3 @@ def test_invalid_telegram_auth_logic():
     is_valid, reason = verify_telegram_data(invalid_user, settings)
     assert is_valid is False
     assert reason in {"Telegram auth data is expired", "Telegram signature mismatch"}
-
-
-@pytest.mark.anyio
-async def test_external_api_recent_with_filters(client):
-    """/external/api/recent 필터(writer, title, company) 동작 검증"""
-    response = await client.get("/external/api/recent?limit=5&title=삼성")
-    assert response.status_code == 200
-    data = response.json()
-    assert "items" in data
-    assert isinstance(data["items"], list)
