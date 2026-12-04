@@ -690,7 +690,7 @@ async def get_recent_reports(
     order_by = "ORDER BY r.report_date DESC, r.save_at DESC NULLS LAST, r.report_id DESC" if is_postgres else \
                "ORDER BY r.report_date DESC, CASE WHEN r.save_at IS NULL THEN 1 ELSE 0 END, r.save_at DESC, r.report_id DESC"
 
-    filter_clauses, params = build_search_clauses(
+    filter_clauses, params = _build_where_clauses(
         writer=writer,
         title=title,
         mkt_tp=None,
