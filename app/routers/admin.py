@@ -11,10 +11,11 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import psutil
-from fastapi import APIRouter, Depends, Query, Header
+from fastapi import APIRouter, Depends, Query, Header, Request
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
+from ..cache import cache_response
 from ..database import get_keywords_db, get_reports_db
 from ..dependencies import get_settings_dep, get_user_from_token
 
@@ -237,7 +238,7 @@ async def trigger_summarize(
 
 
 @router.post("/enrich-tags")
-async def trigger_enrich_tags(
+def trigger_enrich_tags(
     limit: int = Query(100, ge=1, le=1000, description="처리할 레포트 수"),
     current_user: User = Depends(require_admin),
 ):
@@ -278,7 +279,9 @@ async def trigger_enrich_tags(
 
 
 @router.get("/metrics")
-async def get_system_metrics(
+@cache_response(ttl=60, prefix="admin_metrics")
+def get_system_metrics(
+    request: Request,
     current_user: User = Depends(require_admin),
     reports_db: Session = Depends(get_reports_db),
     keywords_db: Session = Depends(get_keywords_db),
@@ -438,7 +441,7 @@ async def get_system_metrics(
 
 
 @router.get("/firm-health")
-async def get_firm_health(
+def get_firm_health(
     current_user: User = Depends(require_admin),
     reports_db: Session = Depends(get_reports_db),
 ):
@@ -512,7 +515,7 @@ async def get_firm_health(
 
 
 @router.post("/fnguide/match", summary="FnGuide 요약 리포트 매칭 처리 실행")
-async def trigger_fnguide_match(
+def trigger_fnguide_match(
     limit: int = Query(200, ge=1, le=1000, description="처리할 리포트 수"),
     dry_run: bool = Query(False, description="실제 DB 반영 여부 (True 시 로그만 반환)"),
     current_user: User = Depends(require_admin),
@@ -536,7 +539,7 @@ async def trigger_fnguide_match(
 
 
 @router.post("/fnguide/match-internal", summary="FnGuide 요약 리포트 매칭 처리 실행 (내부 스케줄러 전용)")
-async def trigger_fnguide_match_internal(
+def trigger_fnguide_match_internal(
     limit: int = Query(200, ge=1, le=1000, description="처리할 리포트 수"),
     dry_run: bool = Query(False, description="실제 DB 반영 여부 (True 시 로그만 반환)"),
     x_internal_token: str | None = Header(None, alias="X-Internal-Token"),
@@ -590,7 +593,7 @@ def _is_archived(name: str) -> bool:
 
 
 @router.get("/logs")
-async def list_log_files(
+def list_log_files(
     path: str | None = Query(None, description="서브 디렉토리 경로"),
     current_user: User = Depends(require_admin),
     settings: Settings = Depends(get_settings_dep),
@@ -635,7 +638,7 @@ async def list_log_files(
 
 
 @router.get("/logs/view")
-async def view_log_file(
+def view_log_file(
     file: str = Query(..., description="읽을 로그 파일 경로 (admin_log_dir 기준 상대 경로)"),
     lines: int = Query(500, ge=10, le=10000, description="읽을 줄 수"),
     tail: bool = Query(True, description="tail 모드 (끝에서부터 읽기)"),

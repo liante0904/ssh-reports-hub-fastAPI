@@ -627,3 +627,25 @@ def test_both_engines_connect_to_same_database():
     assert str(keywords_engine.url) == str(reports_engine.url), (
         "Both engines must target the same database"
     )
+
+
+@pytest.mark.anyio
+async def test_external_api_recent_filters(client):
+    """/external/api/recent의 company, board, writer, title 필터 매칭 및 제외 검증"""
+    res_company = await client.get("/external/api/recent?company=20&board=1&limit=10")
+    assert res_company.status_code == 200
+    company_data = res_company.json()
+    assert company_data["count"] == 1
+    assert company_data["items"][0]["report_id"] == 3
+
+    res_writer = await client.get("/external/api/recent?writer=김일혁&limit=10")
+    assert res_writer.status_code == 200
+    writer_data = res_writer.json()
+    assert writer_data["count"] >= 1
+    assert all("김일혁" in item["writer"] for item in writer_data["items"])
+
+    res_title = await client.get("/external/api/recent?title=Global&limit=10")
+    assert res_title.status_code == 200
+    title_data = res_title.json()
+    assert title_data["count"] >= 1
+    assert all("Global" in item["article_title"] for item in title_data["items"])

@@ -67,7 +67,7 @@ def _row_to_dict(row) -> dict:
 @api_router.get("/report-summaries", response_model=list[FnGuideReportSummaryResponse], summary="FnGuide 리포트 요약 조회 (frontend)")
 @api_router.get("/report-summaries/", response_model=list[FnGuideReportSummaryResponse], include_in_schema=False)
 @cache_response(ttl=300, prefix="api")  # 5분 캐시 (insert 시 internal webhook으로 무효화)
-async def get_report_summaries(
+def get_report_summaries(
     request: Request,
     q: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
     provider: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
@@ -152,7 +152,7 @@ async def get_report_summaries(
 @router.get("/report-dates/", response_model=list[FnGuideReportDateResponse], include_in_schema=False)
 @api_router.get("/report-dates", response_model=list[FnGuideReportDateResponse], summary="FnGuide 리포트 날짜 집계 (frontend)")
 @api_router.get("/report-dates/", response_model=list[FnGuideReportDateResponse], include_in_schema=False)
-async def get_report_dates(
+def get_report_dates(
     q: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
     provider: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
     author: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,

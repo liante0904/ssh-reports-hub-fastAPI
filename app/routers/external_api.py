@@ -32,7 +32,7 @@ router = APIRouter(prefix="/external/api", tags=["external-api"])
 
 @router.post("/share-links", response_model=ShareLinkResponse, summary="공유 링크 토큰 발급")
 @limiter.limit("20/minute")
-async def create_share_link(
+def create_share_link(
     request: Request,
     payload: ShareLinkCreateRequest,
     db: Session = Depends(get_reports_db),
@@ -48,7 +48,7 @@ async def create_share_link(
 
 @router.get("/share-links/{token}", response_model=ShareLinkResolveResponse, summary="공유 링크 토큰 검증")
 @limiter.limit("60/minute")
-async def resolve_share_link(
+def resolve_share_link(
     request: Request,
     token: str,
     db: Session = Depends(get_reports_db),
@@ -223,7 +223,7 @@ def _execute_raw_psycopg2_query(db: Session, sql_str: str, params: list = None) 
 
 @router.get("/companies", response_model=list[CompanyResponse], summary="증권사 정보 목록 조회 (리포트 존재 기준)")
 @cache_response(ttl=1800, prefix="api")  # 30분 캐시 (증권사 목록은 거의 변하지 않음)
-async def get_companies(request: Request, db: Session = Depends(get_reports_db)):
+def get_companies(request: Request, db: Session = Depends(get_reports_db)):
     """
     tbm_sec_firm_info와 tbl_sec_reports를 JOIN하여
     실제로 리포트가 존재하는 증권사 목록과 리포트 개수를 반환합니다.
@@ -259,7 +259,7 @@ async def get_companies(request: Request, db: Session = Depends(get_reports_db))
 
 @router.get("/boards", response_model=list[BoardResponse], summary="특정 증권사의 게시판 목록 조회")
 @cache_response(ttl=600, prefix="api")  # 10분 캐시 (게시판 목록은 자주 변하지 않음)
-async def get_boards(
+def get_boards(
     company: Annotated[int, Query(ge=0)],
     request: Request,
     db: Session = Depends(get_reports_db)
@@ -436,7 +436,7 @@ def _paginate_query(query_or_sql, limit: int, offset: int, db: Session = None, p
 @router.get("/industry", summary="산업별 리포트 조회 (Public API)")
 @router.get("/industry/", include_in_schema=False)
 @cache_response(ttl=300, prefix="api")  # 5분 캐시 (insert 시 internal webhook으로 무효화)
-async def get_industry_reports(
+def get_industry_reports(
     request: Request,
     last_report_id: Annotated[Optional[int], Query(ge=1)] = None,
     writer: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
@@ -504,7 +504,7 @@ async def get_industry_reports(
 @router.get("/global", summary="글로벌 리포트 조회 (Public API)")
 @router.get("/global/", include_in_schema=False)
 @cache_response(ttl=300, prefix="api")  # 5분 캐시 (insert 시 internal webhook으로 무효화)
-async def get_global_reports(
+def get_global_reports(
     request: Request,
     report_id: Annotated[Optional[int], Query(ge=1)] = None,
     writer: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
@@ -562,7 +562,7 @@ async def get_global_reports(
 @router.get("/outlook", summary="전망 리포트 조회 (Public API)")
 @router.get("/outlook/", include_in_schema=False)
 @cache_response(ttl=300, prefix="api")
-async def get_outlook_reports(
+def get_outlook_reports(
     request: Request,
     writer: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
     title: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
@@ -603,7 +603,7 @@ async def get_outlook_reports(
 @router.get("/search", summary="리포트 통합 검색 (Public API)")
 @router.get("/search/", include_in_schema=False)
 @cache_response(ttl=120, prefix="api")  # 2분 캐시 (insert 시 internal webhook으로 무효화)
-async def search_reports(
+def search_reports(
     request: Request,
     report_id: Annotated[Optional[int], Query(ge=1)] = None,
     writer: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
@@ -672,7 +672,7 @@ async def search_reports(
 @router.get("/recent", summary="최근 리포트 조회 (Public API)")
 @router.get("/recent/", include_in_schema=False)
 @cache_response(ttl=120, prefix="api")
-async def get_recent_reports(
+def get_recent_reports(
     request: Request,
     company: Annotated[Optional[int], Query(ge=0)] = None,
     board: Annotated[Optional[int], Query(ge=0)] = None,
@@ -690,16 +690,15 @@ async def get_recent_reports(
     order_by = "ORDER BY r.report_date DESC, r.save_at DESC NULLS LAST, r.report_id DESC" if is_postgres else \
                "ORDER BY r.report_date DESC, CASE WHEN r.save_at IS NULL THEN 1 ELSE 0 END, r.save_at DESC, r.report_id DESC"
 
-    clauses = ["r.telegram_sent = TRUE"]
-    params = []
-    if company is not None:
-        clauses.append("r.firm_id = %s"); params.append(company)
-    if board is not None:
-        clauses.append("r.board_id = %s"); params.append(board)
-    if writer:
-        clauses.append("r.writer ILIKE %s"); params.append(f"%{writer}%")
-    if title:
-        clauses.append("r.article_title ILIKE %s"); params.append(f"%{title}%")
+    filter_clauses, params = _build_where_clauses(
+        writer=writer,
+        title=title,
+        mkt_tp=None,
+        company=company,
+        board=board,
+        is_postgres=is_postgres,
+    )
+    clauses = ["r.telegram_sent = TRUE", *filter_clauses]
 
     where = "WHERE " + " AND ".join(clauses)
     sql_base = f"{_base_select_sql(db)} {where} {order_by}"
@@ -746,7 +745,7 @@ async def invalidate_cache(
 
 
 @router.get("/internal/ls-existing-keys", summary="[Internal] LS증권 기존 key + writer 목록 조회")
-async def get_ls_existing_keys(
+def get_ls_existing_keys(
     x_internal_token: Annotated[Optional[str], Header()] = None,
 ):
     """
