@@ -11,10 +11,11 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import psutil
-from fastapi import APIRouter, Depends, Query, Header
+from fastapi import APIRouter, Depends, Query, Header, Request
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
+from ..cache import cache_response
 from ..database import get_keywords_db, get_reports_db
 from ..dependencies import get_settings_dep, get_user_from_token
 
@@ -278,7 +279,9 @@ async def trigger_enrich_tags(
 
 
 @router.get("/metrics")
+@cache_response(ttl=60, prefix="admin_metrics")
 async def get_system_metrics(
+    request: Request,
     current_user: User = Depends(require_admin),
     reports_db: Session = Depends(get_reports_db),
     keywords_db: Session = Depends(get_keywords_db),
