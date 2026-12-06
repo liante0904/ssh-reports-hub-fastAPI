@@ -8,6 +8,35 @@ BASE_SELECT_SQL = """
 """
 
 
+def _append_common_filters(
+    clauses: list[str],
+    params: list,
+    *,
+    company: Optional[int],
+    board: Optional[int],
+    tag: Optional[str],
+    sector: Optional[str],
+    stock: Optional[str],
+    like_op: str,
+    placeholder: str,
+) -> None:
+    if company is not None:
+        clauses.append(f"r.firm_id = {placeholder}")
+        params.append(company)
+    if board is not None:
+        clauses.append(f"r.board_id = {placeholder}")
+        params.append(board)
+    if tag:
+        clauses.append(f"r.tags {like_op} {placeholder}")
+        params.append(f'%"{tag}"%')
+    if sector:
+        clauses.append(f"r.sector {like_op} {placeholder}")
+        params.append(f"%{sector}%")
+    if stock:
+        clauses.append(f"r.stock_names {like_op} {placeholder}")
+        params.append(f'%"{stock}"%')
+
+
 def build_report_list_query(
     q=None, writer=None, company=None, board=None, has_summary=None,
     tag=None, sector=None, stock=None, limit=50, offset=0, is_postgres=True,
@@ -21,23 +50,13 @@ def build_report_list_query(
         if value:
             clauses.append(f"r.{column} {like_op} {placeholder}")
             params.append(f"%{value}%")
-    if company is not None:
-        clauses.append(f"r.firm_id = {placeholder}")
-        params.append(company)
-    if board is not None:
-        clauses.append(f"r.board_id = {placeholder}")
-        params.append(board)
     if has_summary:
         clauses.append("r.gemini_summary IS NOT NULL AND r.gemini_summary NOT IN ('',' ')")
-    if tag:
-        clauses.append(f"r.tags {like_op} {placeholder}")
-        params.append(f'%"{tag}"%')
-    if sector:
-        clauses.append(f"r.sector {like_op} {placeholder}")
-        params.append(f"%{sector}%")
-    if stock:
-        clauses.append(f"r.stock_names {like_op} {placeholder}")
-        params.append(f'%"{stock}"%')
+    _append_common_filters(
+        clauses, params,
+        company=company, board=board, tag=tag, sector=sector, stock=stock,
+        like_op=like_op, placeholder=placeholder,
+    )
     where = "WHERE " + " AND ".join(clauses) if clauses else ""
     sql = (
         f"SELECT * FROM {source} r {where} "
@@ -82,21 +101,11 @@ def build_where_clauses(
         clauses.append("r.mkt_tp != 'KR'")
     elif mkt_tp == "domestic":
         clauses.append("r.mkt_tp = 'KR'")
-    if company is not None:
-        clauses.append("r.firm_id = %s")
-        params.append(company)
-    if board is not None:
-        clauses.append("r.board_id = %s")
-        params.append(board)
-    if tag:
-        clauses.append(f"r.tags {like_op} %s")
-        params.append(f'%"{tag}"%')
-    if sector:
-        clauses.append(f"r.sector {like_op} %s")
-        params.append(f"%{sector}%")
-    if stock:
-        clauses.append(f"r.stock_names {like_op} %s")
-        params.append(f'%"{stock}"%')
+    _append_common_filters(
+        clauses, params,
+        company=company, board=board, tag=tag, sector=sector, stock=stock,
+        like_op=like_op, placeholder="%s",
+    )
     return clauses, params
 
 
