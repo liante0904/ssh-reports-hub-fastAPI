@@ -28,6 +28,7 @@ from typing import Any, Callable, Optional
 
 import redis.asyncio as aioredis
 from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
 from .settings import get_settings
 
@@ -129,11 +130,17 @@ def cache_response(
     """
     def decorator(func: Callable):
         sig = inspect.signature(func)
+        is_coro = inspect.iscoroutinefunction(func)
+
+        async def _call_origin(*args, **kwargs):
+            if is_coro:
+                return await func(*args, **kwargs)
+            return await run_in_threadpool(func, *args, **kwargs)
 
         @functools.wraps(func)
         async def wrapper(*args, **kwargs):
             if not enabled:
-                return await func(*args, **kwargs)
+                return await _call_origin(*args, **kwargs)
 
             # request 객체 찾기
             request: Optional[Request] = None
@@ -146,11 +153,11 @@ def cache_response(
                 request = kwargs.get("request")
 
             if request is None:
-                return await func(*args, **kwargs)
+                return await _call_origin(*args, **kwargs)
 
             redis_conn = await get_redis()
             if redis_conn is None:
-                return await func(*args, **kwargs)
+                return await _call_origin(*args, **kwargs)
 
             cache_key = _cache_key_from_request(request, prefix)
 
@@ -164,7 +171,7 @@ def cache_response(
                 logger.debug("Cache read error (fallback to origin): %s", exc)
 
             # origin 호출
-            result = await func(*args, **kwargs)
+            result = await _call_origin(*args, **kwargs)
 
             # 응답 캐싱 (백그라운드 - 실패해도 무시)
             try:
