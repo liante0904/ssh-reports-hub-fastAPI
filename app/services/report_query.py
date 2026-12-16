@@ -27,14 +27,16 @@ def _append_common_filters(
         clauses.append(f"r.board_id = {placeholder}")
         params.append(board)
     if tag:
-        clauses.append(f"r.tags {like_op} {placeholder}")
-        params.append(f'%"{tag}"%')
+        # PostgreSQL jsonb 컬럼(tags)과 SQLite text 컬럼 모두에서 대소문자 무시 검색을 지원하기 위해 TEXT 캐스팅 사용
+        clauses.append(f"CAST(r.tags AS TEXT) {like_op} {placeholder}")
+        params.append(f"%{tag}%")
     if sector:
         clauses.append(f"r.sector {like_op} {placeholder}")
         params.append(f"%{sector}%")
     if stock:
-        clauses.append(f"r.stock_names {like_op} {placeholder}")
-        params.append(f'%"{stock}"%')
+        # PostgreSQL jsonb 컬럼(stock_names)과 SQLite text 컬럼 모두에서 안전하게 종목명 검색
+        clauses.append(f"CAST(r.stock_names AS TEXT) {like_op} {placeholder}")
+        params.append(f"%{stock}%")
 
 
 def build_report_list_query(
