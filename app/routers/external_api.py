@@ -444,6 +444,9 @@ def get_industry_reports(
     mkt_tp: Annotated[Optional[str], Query(pattern="^(global|domestic)$")] = None,
     company: Annotated[Optional[int], Query(ge=0)] = None,
     board: Annotated[Optional[int], Query(ge=0)] = None,
+    tag: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    sector: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    stock: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
     db: Session = Depends(get_reports_db),
@@ -484,7 +487,7 @@ def get_industry_reports(
         params.append(last_report_id)
         
     search_clauses, search_params = _build_where_clauses(
-        writer, title, mkt_tp, company, board, is_postgres=is_postgres
+        writer, title, mkt_tp, company, board, tag, sector, stock, is_postgres=is_postgres
     )
     clauses.extend(search_clauses)
     params.extend(search_params)
@@ -511,6 +514,9 @@ def get_global_reports(
     title: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
     company: Annotated[Optional[int], Query(ge=0)] = None,
     board: Annotated[Optional[int], Query(ge=0)] = None,
+    tag: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    sector: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    stock: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
     db: Session = Depends(get_reports_db),
@@ -535,7 +541,7 @@ def get_global_reports(
         params.append(report_id)
         
     search_clauses, search_params = _build_where_clauses(
-        writer, title, "global", company, board, is_postgres=is_postgres
+        writer, title, "global", company, board, tag, sector, stock, is_postgres=is_postgres
     )
     clauses.extend(search_clauses)
     params.extend(search_params)
@@ -569,6 +575,9 @@ def get_outlook_reports(
     mkt_tp: Annotated[Optional[str], Query(pattern="^(global|domestic)$")] = None,
     company: Annotated[Optional[int], Query(ge=0)] = None,
     board: Annotated[Optional[int], Query(ge=0)] = None,
+    tag: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    sector: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    stock: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
     outlook_year: Annotated[Optional[int], Query(ge=2000, le=2099)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -582,7 +591,7 @@ def get_outlook_reports(
 
     clauses, params = _build_outlook_clauses(outlook_year, is_postgres=is_postgres)
     search_clauses, search_params = _build_where_clauses(
-        writer, title, mkt_tp, company, board, is_postgres=is_postgres
+        writer, title, mkt_tp, company, board, tag, sector, stock, is_postgres=is_postgres
     )
     clauses.extend(search_clauses)
     params.extend(search_params)
@@ -678,6 +687,9 @@ def get_recent_reports(
     board: Annotated[Optional[int], Query(ge=0)] = None,
     writer: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
     title: Annotated[Optional[str], Query(min_length=1, max_length=100)] = None,
+    tag: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    sector: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
+    stock: Annotated[Optional[str], Query(min_length=1, max_length=50)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
     db: Session = Depends(get_reports_db),
@@ -696,6 +708,9 @@ def get_recent_reports(
         mkt_tp=None,
         company=company,
         board=board,
+        tag=tag,
+        sector=sector,
+        stock=stock,
         is_postgres=is_postgres,
     )
     clauses = ["r.telegram_sent = TRUE", *filter_clauses]

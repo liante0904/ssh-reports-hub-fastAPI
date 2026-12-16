@@ -314,6 +314,44 @@ class TestSearchAPI:
         data = resp.json()
         assert data["count"] == 3  # 전체 3건
 
+    @pytest.mark.anyio
+    async def test_recent_filters_by_tag_sector_stock(self, client):
+        """/recent 엔드포인트에서도 tag/sector/stock 파라미터로 필터링된다"""
+        db = TestingSessionLocal()
+        _seed_data(db)
+        db.close()
+
+        tag_resp = await client.get("/external/api/recent?tag=반도체")
+        assert tag_resp.status_code == 200
+        assert [item["report_id"] for item in tag_resp.json()["items"]] == [1]
+
+        sector_resp = await client.get("/external/api/recent?sector=바이오")
+        assert sector_resp.status_code == 200
+        assert [item["report_id"] for item in sector_resp.json()["items"]] == [2]
+
+        stock_resp = await client.get("/external/api/recent?stock=삼성전자")
+        assert stock_resp.status_code == 200
+        assert [item["report_id"] for item in stock_resp.json()["items"]] == [1]
+
+    def test_postgres_jsonb_columns_cast_to_text_for_ilike(self):
+        """PostgreSQL jsonb 컬럼(tags, stock_names)은 TEXT로 캐스팅 후 ILIKE를 사용한다"""
+        from app.services.report_query import build_where_clauses
+
+        clauses, params = build_where_clauses(
+            writer=None,
+            title=None,
+            mkt_tp=None,
+            company=None,
+            tag="반도체",
+            sector="IT",
+            stock="삼성전자",
+            is_postgres=True,
+        )
+        assert "CAST(r.tags AS TEXT) ILIKE %s" in clauses
+        assert "r.sector ILIKE %s" in clauses
+        assert "CAST(r.stock_names AS TEXT) ILIKE %s" in clauses
+        assert params == ["%반도체%", "%IT%", "%삼성전자%"]
+
 
 # ═══════════════════════════════════════════════════════════════════
 # 4. _ensure_tags_columns 테스트
