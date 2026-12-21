@@ -2,7 +2,11 @@
 
 증권사 리포트 수집 및 배포 플랫폼의 고성능 API 서비스 백엔드 엔진입니다.
 
-## 🚀 주요 기능 및 변경사항 (2026-08-24 문서 기준)
+## 🚀 주요 기능 및 변경사항 (2026-12-17 문서 기준)
+
+### 0. 최근 변경 (2026-12-16, PR #25 `b7aa531`)
+- **PostgreSQL `jsonb` 태그/종목 검색 수정**: `app/services/report_query.py`에서 `tags`·`stock_names` 컬럼을 `CAST(... AS TEXT) ILIKE`로 조회하도록 수정해 운영 PostgreSQL 500 오류를 해결했습니다.
+- **컬렉션 엔드포인트 태그 필터 확장**: `/external/api/recent`, `/industry`, `/global`, `/outlook`에서도 `tag`, `sector`, `stock` 쿼리 파라미터 필터링을 지원합니다.
 
 ### 1. 성능 최적화: ORM → Raw SQL 전면 전환
 - API 응답 속도 및 동시 처리량 향상을 위해 기존 SQLAlchemy ORM 방식의 목록 조회 및 다중 JOIN 쿼리를 **psycopg2 기반의 동적 Raw SQL 실행 방식**으로 전면 마이그레이션 완료하였습니다.
